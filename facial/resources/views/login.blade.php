@@ -7,7 +7,6 @@
 @php
     $input = 'w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-[15px] outline-none transition placeholder:text-black/35 focus:border-red-600 focus:ring-4 focus:ring-red-600/15';
 @endphp
-
 @section('content')
     <h1 class="text-3xl font-extrabold tracking-tight">Sign in</h1>
     <p class="mt-2 text-black/60">Use your work email and password.</p>
@@ -50,7 +49,7 @@
         </button>
     </form>
 
-    <p class="mt-10 border-t border-black/10 pt-6 text-sm text-black/60">
+    <p class="mt-10 borde-t border-black/10 pt-6 text-sm text-black/60">
         New to facial?
         <a href="{{ route('setup') }}" class="font-bold text-red-600 hover:underline">Set up your organisation</a>
     </p>

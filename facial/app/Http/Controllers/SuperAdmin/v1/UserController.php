@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Organisation;
 use App\Models\Roles;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -15,7 +14,8 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function listUser(Request $request): View {
+    public function listUser(Request $request): View
+    {
         Gate::authorize('viewAny', User::class);
 
         $actor        = $request->user();
@@ -53,40 +53,17 @@ class UserController extends Controller
             ->paginate(15)
             ->appends(array_filter($filters));
 
-        return view('SuperAdmin.index', [
-            'users'         => $users,
-            'filters'       => $filters,
-            'statuses'      => $statuses,
-            'isSuperAdmin'  => $isSuperAdmin,
-            'roles'         => Roles::query()
-                ->when(! $isSuperAdmin, fn ($q) => $q->where('slug', '!=', 'super_admin'))
-                ->orderBy('name')
-                ->get(['slug', 'name']),
-            'organisations' => $isSuperAdmin
-                ? Organisation::query()->orderBy('name')->get(['uuid', 'name'])
-                : collect(),
+        return view('SuperAdmin.users.index', [
+            'users'    => $users,
+            'filters'  => $filters,
+            'statuses' => $statuses,
         ]);
     }
 
-    /**
-     * GET admin/v1/users/{uuid}
-     * Single user detail. Cross-organisation access is rejected by UserPolicy::view.
-     */
-    public function getUser(Request $request, string $uuid): View|RedirectResponse
+    public function showUser(User $user): View
     {
-        // Opened directly in the browser? Show the list with this user's drawer open.
-        if (! $request->ajax()) {
-            return redirect()->route('superadmin.users.index', ['user' => $uuid]);
-        }
-
-        $user = User::query()
-            ->with(['role', 'stream', 'organisation', 'studentProfile'])
-            ->where('uuid', $uuid)
-            ->firstOrFail();
-
         Gate::authorize('view', $user);
 
-        return view('SuperAdmin.drawer', ['user' => $user]);
+        return view('SuperAdmin.users.drawer', ['user' => $user]);
     }
 }
-

@@ -66,7 +66,18 @@ class User extends Authenticatable
 
     public function hasRole(string $slug): bool
     {
-        return $this->role?->slug === $slug;
+       
+        if (isset($this->attributes['role']) && is_string($this->attributes['role'])) {
+            return $this->attributes['role'] === $slug;
+        }
+
+        if ($this->relationLoaded('role') && $this->getRelation('role') instanceof Roles) {
+            return $this->getRelation('role')->slug === $slug;
+        }
+
+        // 3. Nahole relation query diye anchi, property diye na.
+        // Property diye anle abar string column ta chole aste pare.
+        return $this->role()->first()?->slug === $slug;
     }
 
     public function uniqueIds(): array

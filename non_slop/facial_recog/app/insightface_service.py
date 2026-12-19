@@ -74,8 +74,8 @@ def compare_faces(app, img1, img2, accept_thresh=0.40, reject_thresh=0.30):
 def main():
     app = load_model()
 
-    img1 = load_image("../photo_2.jpeg")
-    img2 = load_image("../photo1.png")
+    img1 = load_image("../ParthibGhosh.jpg")
+    img2 = load_image("../ParthibGhosh_Profile.jpg")
 
     similarity, decision = compare_faces(app, img1, img2)
 
@@ -86,17 +86,3 @@ def main():
 if __name__ == "__main__":
     main()
 
-"""
-For production,:
-- Threshold calibration using your actual users/photos; don't hardcode 0.40/0.30.
-- Multiple-face handling — don't blindly use faces[0].
-- Face quality checks — size, blur, pose, lighting.
-- Liveness/anti-spoofing if attendance can be abused with photos/screens.
-- Embedding storage securely; embeddings are biometric data.
-- Error handling + structured API responses in FastAPI.
-- Model loaded once at startup, not per request.
-- Request size/type validation for uploaded images.
-- Logging without storing sensitive image data.
-- Enrollment validation — ensure exactly one good face.
-- Performance/load testing on your actual CPU/server.
-"""

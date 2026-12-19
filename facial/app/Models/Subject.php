@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Subject extends Model
 {
+    
     protected $fillable = [
         'organisation_id',
         'name',

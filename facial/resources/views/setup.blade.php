@@ -72,7 +72,7 @@
         </div>
 
         <button type="submit"
-                class="w-full rounded-xl bg-red-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-red-600/25 transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/30 active:scale-[.99]">
+        class="w-full rounded-xl bg-red-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-red-600/25 transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/30 active:scale-[.99]">
             Create organisation
         </button>
     </form>

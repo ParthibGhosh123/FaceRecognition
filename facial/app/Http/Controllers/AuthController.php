@@ -63,11 +63,11 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email'    => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
-
-        if (! Auth::attempt($credentials + ['status' => 'active'])) {
+        // 'status' => 'active' makes inactive/suspended/pending users fail too
+        if (! Auth::attempt($credentials + ['status' => 'active'], $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Invalid credentials or inactive account.'])
                 ->onlyInput('email');
@@ -75,19 +75,10 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        $user = $request->user();
+        $request->user()->forceFill(['last_login_at' => now()])->save();
 
-        $user->forceFill([
-            'last_login_at' => now(),
-        ])->save();
-
-        if ($user->hasRole('super_admin')) {
-            return redirect()->intended($user->hasRole('super_admin') ? route('superadmin.users.index') : url('/'));
-        }
-
-        return redirect()->intended('/dashboard');
+        // return redirect()->intended(route('dashboard'));
     }
-    
     public function logout(Request $request)
     {
         Auth::logout();
