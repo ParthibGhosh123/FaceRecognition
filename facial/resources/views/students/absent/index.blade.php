@@ -10,6 +10,9 @@
     @if(session('success'))
         <div class="bg-green-100 text-green-700 px-4 py-3 rounded-lg mb-4">{{ session('success') }}</div>
     @endif
+    @if(session('error'))
+        <div class="bg-red-100 text-red-700 px-4 py-3 rounded-lg mb-4">{{ session('error') }}</div>
+    @endif
 
     <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 flex justify-between">
         <div>
@@ -29,7 +32,6 @@
         <input type="hidden" name="year" id="yearInput" value="2026">
     </form>
 
-    {{-- SUDHU EKTA TABLE --}}
     <div class="bg-white shadow rounded-xl overflow-hidden overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-gray-100">
@@ -43,7 +45,6 @@
                 </tr>
             </thead>
             <tbody>
-                {{-- 1st ROW - NEW ENTRY --}}
                 <tr class="border-t bg-blue-50">
                     <td class="p-3">
                         <div class="font-semibold">{{ $student->name ?? 'Ramesh Das' }}</div>
@@ -76,9 +77,11 @@
                     </td>
                 </tr>
 
-                {{-- PORER ROW GULO - OLD LIST --}}
                 @if(isset($records) && $records->count() > 0)
                     @foreach($records as $r)
+                    <form id="updateForm{{ $r->absent_id }}" action="{{ route('student.absent.update', $r->absent_id) }}" method="POST">
+                        @csrf @method('PUT')
+                    </form>
                     <tr class="border-t">
                         <td class="p-3">
                             <div class="font-semibold">{{ $r->student->name ?? $student->name }}</div>
@@ -87,14 +90,23 @@
                         <td class="p-3">{{ \Carbon\Carbon::parse($r->date)->format('d-m-Y') }}</td>
                         <td class="p-3">{{ \Carbon\Carbon::parse($r->date)->format('F Y') }}</td>
                         <td class="p-3">
-                            <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">{{ $r->reason ?? 'Sick' }}</span>
+                            <select form="updateForm{{ $r->absent_id }}" name="reason" class="border rounded-lg px-2 py-1 w-36">
+                                <option value="Sick" {{ $r->reason == 'Sick' ? 'selected' : '' }}>Sick / Fever</option>
+                                <option value="Family Issue" {{ $r->reason == 'Family Issue' ? 'selected' : '' }}>Family Issue</option>
+                                <option value="Personal" {{ $r->reason == 'Personal' ? 'selected' : '' }}>Personal</option>
+                                <option value="Without Information" {{ $r->reason == 'Without Information' ? 'selected' : '' }}>Without Info</option>
+                                <option value="Other" {{ $r->reason == 'Other' ? 'selected' : '' }}>Other</option>
+                            </select>
                         </td>
-                        <td class="p-3">{{ $r->type ?? 'Full Day' }}</td>
                         <td class="p-3">
-                            <form action="{{ route('student.absent.destroy', $r->id ?? $r->absent_id ?? 0) }}" method="POST" onsubmit="return confirm('Delete korbe?')">
-                                @csrf @method('DELETE')
-                                <button style="background:#fee2e2;color:#dc2626;padding:4px 8px;border-radius:6px;font-size:12px;border:none;cursor:pointer;">Delete</button>
-                            </form>
+                            <select form="updateForm{{ $r->absent_id }}" name="type" class="border rounded-lg px-2 py-1 w-28">
+                                <option value="Full Day" {{ $r->type == 'Full Day' ? 'selected' : '' }}>Full Day</option>
+                                <option value="Half Day" {{ $r->type == 'Half Day' ? 'selected' : '' }}>Half Day</option>
+                                <option value="Late" {{ $r->type == 'Late' ? 'selected' : '' }}>Late</option>
+                            </select>
+                        </td>
+                        <td class="p-3">
+                            <button form="updateForm{{ $r->absent_id }}" type="submit" style="background:#16a34a;color:#fff;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;border:none;cursor:pointer;">Save</button>
                         </td>
                     </tr>
                     @endforeach
@@ -116,7 +128,6 @@
     const monthInput = document.getElementById('monthInput');
     const yearInput = document.getElementById('yearInput');
     const saveBtn = document.getElementById('saveBtn');
-
     function updateMonth() {
         if(!dateInput.value) return;
         let d = new Date(dateInput.value + 'T00:00:00');

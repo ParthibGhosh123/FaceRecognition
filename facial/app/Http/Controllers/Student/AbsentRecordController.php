@@ -12,10 +12,7 @@ class AbsentRecordController extends Controller
     public function myList()
     {
         $studentId = auth()->user()->student_id ?? auth()->id();
-
-        // Sudhu id diye khujo - user_id diye na
         $student = Student::where('id', $studentId)->first() ?? auth()->user();
-
         $realStudentId = $student->id ?? $studentId;
 
         $records = AbsentRecord::with('student')
@@ -58,7 +55,6 @@ class AbsentRecordController extends Controller
             'type' => 'nullable|string',
         ]);
 
-        // Sudhu id diye khujo
         $student = Student::where('id', $request->student_id)->first()
             ?? Student::where('id', auth()->id())->first();
 
@@ -88,13 +84,23 @@ class AbsentRecordController extends Controller
         return redirect()->route('student.absent.myList')->with('success', 'Absent Record Saved');
     }
 
-    // 5. DELETE
+    // 5. DELETE - id na, absent_id hobe
     public function destroy($id)
     {
-        AbsentRecord::where('id', $id)
-            ->orWhere('absent_id', $id)
-            ->delete();
+        AbsentRecord::where('absent_id', $id)->delete();
 
         return back()->with('success', 'Delete Hoye Geche');
+    }
+
+    // 6. UPDATE / ACTION SAVE
+    public function update(Request $request, $id)
+    {
+        AbsentRecord::where('absent_id', $id)
+            ->update([
+                'reason' => $request->reason ?? 'Sick',
+                'type' => $request->type ?? 'Full Day',
+            ]);
+
+        return back()->with('success', 'Save Hoye Geche');
     }
 }

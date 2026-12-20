@@ -269,7 +269,8 @@ Route::middleware(['auth'])->prefix('student')->group(function () {
     Route::get('/my-absent-record/create', [AbsentRecordController::class, 'create'])->name('student.absent.create');
     Route::post('/my-absent-record', [AbsentRecordController::class, 'store'])->name('student.absent.store');
     Route::delete('/my-absent-record/{id}', [AbsentRecordController::class, 'destroy'])->name('student.absent.delete');
-
+    Route::delete('/my-absent-record/{id}', [AbsentRecordController::class, 'destroy'])->name('student.absent.destroy');
+    Route::put('/my-absent-record/{id}', [AbsentRecordController::class, 'update'])->name('student.absent.update');
     // ABSENT - Purono Blade er jonno BACKUP
     Route::get('/absent/create', function() { return redirect()->route('student.absent.create'); });
     Route::post('/absent/store', [AbsentRecordController::class, 'store']);
