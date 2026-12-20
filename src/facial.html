@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Face Liveness</title>
+<script type="importmap">
+{
+ "imports": {
+  "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+ }
+}
+</script>
+<style>
+ body{font-family:sans-serif;padding:15px;background:#f5f5f5}
+ #liveness-status{padding:12px;background:#111;color:orange;font-weight:bold;font-size:18px;border-radius:6px;margin-bottom:10px;text-align:center}
+ #video-wrapper{position:relative;width:640px;height:480px;background:black;border:3px solid red;margin:20px 0}
+ #webcam_footage,#webcam_canvas{position:absolute;left:0;top:0;width:640px;height:480px}
+</style>
+</head>
+<body>
+ <h1>face capture</h1>
+ <div id="liveness-status">Loading model... wait</div>
+ <div id="video-wrapper">
+   <video id="webcam_footage" autoplay muted playsinline></video>
+   <canvas id="webcam_canvas"></canvas>
+ </div>
+ <button id="camera-on-off-btn" style="padding:10px 20px;background:#222;color:white;border-radius:6px">camera on/off</button>
+ <button id="clickPhoto" disabled style="padding:10px 20px;background:grey;color:white;border-radius:6px">click photo</button>
+
+<script type="module">
+import { FaceDetector, FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+
+let stream=null, faceDetector=null, faceLandmarker=null, currentTimeDetectionData=[], detectedFaceCount=0, livenessPassed=false;
+let history={noseX:[], smile:[]}, actions={left:false,right:false,smileDone:false};
+
+const video=document.getElementById('webcam_footage');
+const canvas=document.getElementById('webcam_canvas');
+const statusEl=document.getElementById('liveness-status');
+
+async function initMP(){
+ const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+ faceDetector=await FaceDetector.createFromOptions(vision,{
+  baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite", delegate:"GPU"},
+  minDetectionConfidence:0.6, runningMode:"VIDEO"
+ });
+ faceLandmarker=await FaceLandmarker.createFromOptions(vision,{
+  baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate:"GPU"},
+  runningMode:"VIDEO", numFaces:1
+ });
+ statusEl.innerText="✓ Model Loaded - Camera ON koro"; statusEl.style.color="cyan";
+}
+
+function resetL(){
+ history={noseX:[], smile:[]}; actions={left:false,right:false,smileDone:false}; livenessPassed=false;
+ statusEl.innerText="Mukh BAME -> DANE + HASUN"; statusEl.style.color="orange";
+ document.getElementById('clickPhoto').disabled=true;
+}
+
+function checkLiveness(lm){
+ if(livenessPassed) return;
+ const p=lm[0];
+ const faceW=Math.abs(p[454].x-p[234].x);
+ const noseX=p[1].x;
+ history.noseX.push(noseX); if(history.noseX.length>40) history.noseX.shift();
+ const center=history.noseX.reduce((a,b)=>a+b,0)/history.noseX.length;
+ const move=(noseX-center)/(faceW||1);
+ const mouthW=Math.abs(p[291].x-p[61].x), mouthH=Math.abs(p[14].y-p[13].y)+0.0001;
+ const ratio=mouthW/mouthH;
+ history.smile.push(ratio); if(history.smile.length>40) history.smile.shift();
+ const avg=history.smile.reduce((a,b)=>a+b,0)/history.smile.length;
+ if(move<-0.07) actions.left=true;
+ if(move>0.07) actions.right=true;
+ if(ratio>avg*1.35) actions.smileDone=true;
+ statusEl.innerText=`${actions.left?'✅':'⬜'} LEFT | ${actions.right?'✅':'⬜'} RIGHT | ${actions.smileDone?'✅':'⬜'} SMILE`;
+ if(actions.left&&actions.right&&actions.smileDone){
+  livenessPassed=true; statusEl.innerText="✅ LIVENESS PASSED ✅"; statusEl.style.color="lime";
+  canvas.style.borderColor="lime";
+  const b=document.getElementById('clickPhoto'); b.disabled=false; b.style.background="green";
+ }
+}
+
+async function turnOn(){
+ if(!stream){
+  stream=await navigator.mediaDevices.getUserMedia({video:true});
+  video.srcObject=stream; video.onloadedmetadata=()=>{video.play(); resetL(); start();};
+ }else{ stream.getTracks().forEach(t=>t.stop()); stream=null; video.srcObject=null; }
+}
+
+function start(){
+ if(!faceDetector||!stream||video.paused){ requestAnimationFrame(start); return; }
+ const ctx=canvas.getContext('2d');
+ canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480;
+ const now=performance.now();
+ const det=faceDetector.detectForVideo(video,now);
+ const land=faceLandmarker.detectForVideo(video,now);
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ if(det.detections?.length>0){
+  det.detections.sort((a,b)=>(b.boundingBox.width*b.boundingBox.height)-(a.boundingBox.width*a.boundingBox.height));
+  const best=det.detections[0]; currentTimeDetectionData=[best]; detectedFaceCount=1;
+  ctx.strokeStyle=livenessPassed?"lime":"red"; ctx.lineWidth=3;
+  ctx.strokeRect(best.boundingBox.originX,best.boundingBox.originY,best.boundingBox.width,best.boundingBox.height);
+ }
+ if(land.faceLandmarks?.length>0) checkLiveness(land.faceLandmarks);
+ requestAnimationFrame(start);
+}
+
+document.getElementById('camera-on-off-btn').onclick=turnOn;
+document.getElementById('clickPhoto').onclick=()=>{
+ if(!livenessPassed) return alert("LEFT RIGHT SMILE korun");
+ const ctx=canvas.getContext('2d');
+ const b=currentTimeDetectionData[0].boundingBox;
+ const c=document.createElement('canvas'); c.width=b.width*1.8; c.height=b.height*1.8;
+ const x=Math.max(0,b.originX-b.width*0.4), y=Math.max(0,b.originY-b.height*0.4);
+ c.getContext('2d').putImageData(ctx.getImageData(x,y,c.width,c.height),0,0);
+ document.body.appendChild(c);
+};
+
+initMP();
+</script>
+</body>
+</html>
